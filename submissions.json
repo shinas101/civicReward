@@ -1,0 +1,69 @@
+[
+    {
+        "id": "4c8cc09d-7bed-4b8a-9a8f-504d552f0a36",
+        "filename": "Screenshot 2023-05-26 142657.png",
+        "url": "/uploads\\4c8cc09d-7bed-4b8a-9a8f-504d552f0a36_Screenshot 2023-05-26 142657.png",
+        "latitude": 11.2689152,
+        "longitude": 75.776,
+        "uploaded_by": "admin",
+        "account_id": "a5b2598e-441e-4994-a063-90f0024acfb8",
+        "status": "Resolved"
+    },
+    {
+        "id": "06e6064c-a72e-43c2-b6d1-154a054a0ee5",
+        "filename": "Picsart_22-12-25_14-46-49-709.jpg",
+        "url": "/uploads\\06e6064c-a72e-43c2-b6d1-154a054a0ee5_Picsart_22-12-25_14-46-49-709.jpg",
+        "latitude": 11.2689152,
+        "longitude": 75.776,
+        "uploaded_by": "admin",
+        "account_id": "a5b2598e-441e-4994-a063-90f0024acfb8",
+        "status": "Resolved"
+    },
+    {
+        "id": "c6e00262-3eb8-4bde-bf52-8a01a1ab4200",
+        "filename": "Screenshot 2023-05-17 122342.png",
+        "url": "/uploads\\c6e00262-3eb8-4bde-bf52-8a01a1ab4200_Screenshot 2023-05-17 122342.png",
+        "latitude": 11.2689152,
+        "longitude": 75.792384,
+        "uploaded_by": "admin",
+        "account_id": "a5b2598e-441e-4994-a063-90f0024acfb8"
+    },
+    {
+        "id": "72e09c8c-3dfb-469a-a9a9-5bce613640bd",
+        "filename": "mutual_info.png",
+        "url": "/uploads\\72e09c8c-3dfb-469a-a9a9-5bce613640bd_mutual_info.png",
+        "latitude": 11.2689152,
+        "longitude": 75.792384,
+        "uploaded_by": "admin",
+        "account_id": "a5b2598e-441e-4994-a063-90f0024acfb8",
+        "status": "Resolved"
+    },
+    {
+        "id": "1c02e169-7860-4047-9bd7-6ee043136e52",
+        "filename": "Picsart_22-12-25_14-46-49-709.jpg",
+        "url": "/uploads\\1c02e169-7860-4047-9bd7-6ee043136e52_Picsart_22-12-25_14-46-49-709.jpg",
+        "latitude": 11.2689152,
+        "longitude": 75.792384,
+        "description": "chali kuzhi",
+        "category": "Pothole",
+        "status": "Submitted",
+        "timestamp": "2025-09-05T15:05:20.010587",
+        "uploaded_by": "admin",
+        "account_id": "a5b2598e-441e-4994-a063-90f0024acfb8",
+        "reward": 10
+    },
+    {
+        "id": "8764dde7-6a4d-4c49-a6ab-4d20c888be16",
+        "filename": "Screenshot 2023-09-08 181302.png",
+        "url": "/uploads\\8764dde7-6a4d-4c49-a6ab-4d20c888be16_Screenshot 2023-09-08 181302.png",
+        "latitude": 11.2689152,
+        "longitude": 75.792384,
+        "description": "sdfsfsfsf",
+        "category": "Streetlight",
+        "status": "Resolved",
+        "timestamp": "2025-09-05T15:08:55.279262",
+        "uploaded_by": "admin",
+        "account_id": "a5b2598e-441e-4994-a063-90f0024acfb8",
+        "reward": 10
+    }
+]

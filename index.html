@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Civic App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #f4f4f9;
+      padding: 20px;
+    }
+    .user-info, .upload-box {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin: 10px;
+      width: 350px;
+      text-align: center;
+    }
+    .logout-btn {
+      margin-top: 10px;
+      background: #ff4d4d;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .logout-btn:hover {
+      background: #e60000;
+    }
+    img {
+      margin-top: 10px;
+      max-width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="user-info">
+    <h3>👤 Logged in as: <span id="username">Loading...</span></h3>
+    <p>💰 Reward Balance: <span id="balance">0</span> points</p>
+    <p>Total Submissions: <span id="submissionCount">0</span></p>
+    <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+    <button class="logout-btn" style="background:#4d79ff;margin-left:10px;" onclick="viewMySubmissions()">📄 My Submissions</button>
+  </div>
+
+  <div class="upload-box">
+    <h2>Report a Civic Issue</h2>
+    <form id="uploadForm">
+      <input type="file" id="fileInput" accept="image/*"><br><br>
+      <input type="text" id="description" placeholder="Describe the issue..." required style="width:90%;padding:8px;"><br><br>
+      <select id="category" required style="width:95%;padding:8px;">
+        <option value="">Select Category</option>
+        <option value="Pothole">Pothole</option>
+        <option value="Streetlight">Streetlight</option>
+        <option value="Trash">Trash</option>
+        <option value="Other">Other</option>
+      </select><br><br>
+      <button type="submit">Submit Report</button>
+    </form>
+    <p id="message"></p>
+    <pre id="responseBox" style="display:none;"></pre>
+    <img id="preview" style="display:none;">
+  </div>
+
+  <script>
+    async function loadUserInfo() {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/me", {
+          credentials: "include"
+        });
+
+        if (response.ok) {
+          const user = await response.json();
+          document.getElementById("username").innerText = user.username;
+          document.getElementById("balance").innerText = user.reward_balance;
+          document.getElementById("submissionCount").innerText = user.submission_count;
+        } else {
+          document.getElementById("username").innerText = "Not Logged In";
+        }
+      } catch (error) {
+        document.getElementById("username").innerText = "Error loading user";
+      }
+    }
+
+    document.getElementById("uploadForm").addEventListener("submit", function(event) {
+      event.preventDefault(); 
+      uploadImage();
+    });
+
+    async function uploadImage() {
+      const fileInput = document.getElementById('fileInput');
+      const file = fileInput.files[0];
+      const description = document.getElementById('description').value;
+      const category = document.getElementById('category').value;
+      if (!file || !description || !category) {
+        document.getElementById("message").innerText = "Please fill all fields and select an image.";
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("latitude", latitude);
+        formData.append("longitude", longitude);
+        formData.append("description", description);
+        formData.append("category", category);
+
+        try {
+          const response = await fetch("http://127.0.0.1:8000/upload-image/", {
+            method: "POST",
+            body: formData,
+            credentials: "include"
+          });
+
+          const result = await response.json();
+          const responseBox = document.getElementById("responseBox");
+
+          if (response.ok) {
+            document.getElementById("message").innerText = "✅ Upload successful!";
+            responseBox.style.display = "block";
+            responseBox.textContent = JSON.stringify(result, null, 2);
+
+            const preview = document.getElementById("preview");
+            preview.src = result.url;
+            preview.style.display = "block";
+
+            // Refresh user info
+            loadUserInfo();
+          } else {
+            document.getElementById("message").innerText = "❌ Upload failed.";
+            responseBox.style.display = "block";
+            responseBox.textContent = JSON.stringify(result, null, 2);
+          }
+        } catch (error) {
+          document.getElementById("message").innerText = "⚠️ Error: " + error.message;
+        }
+      });
+    }
+
+    async function logout() {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/logout", {
+          method: "POST",
+          credentials: "include"
+        });
+        if (response.ok) {
+          alert("✅ Logged out successfully!");
+          window.location.href = "/login.html";
+        } else {
+          alert("❌ Logout failed.");
+        }
+      } catch (error) {
+        alert("⚠️ Error logging out: " + error.message);
+      }
+    }
+
+    function viewMySubmissions() {
+      window.location.href = "/my_submissions.html";
+    }
+
+    loadUserInfo();
+  </script>
+</body>
+</html>

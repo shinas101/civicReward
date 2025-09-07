@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Civic Issues</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-dt@2.0.0/css/jquery.dataTables.min.css">
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #e0e7ff 0%, #f4f4f9 100%);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      margin: 40px auto 0 auto;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      padding: 32px 16px;
+    }
+    h2 {
+      text-align: center;
+      color: #4d79ff;
+      margin-bottom: 24px;
+      font-size: 2rem;
+      letter-spacing: 1px;
+    }
+    .notification {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #e6f7ff;
+      color: #0077cc;
+      font-weight: 600;
+      text-align: center;
+    }
+    @media (max-width: 700px) {
+      .container {
+        padding: 12px 2px;
+      }
+      h2 {
+        font-size: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🛠️ Admin Dashboard</h2>
+    <div class="notification" id="notification"></div>
+    <table id="adminTable" class="display" style="width:100%">
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Latitude</th>
+          <th>Longitude</th>
+          <th>Status</th>
+          <th>Reward</th>
+          <th>Timestamp</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/datatables.net@2.0.0/js/jquery.dataTables.min.js"></script>
+  <script>
+    function showNotification(msg) {
+      const n = document.getElementById('notification');
+      n.innerText = msg;
+      n.style.display = 'block';
+      setTimeout(() => { n.style.display = 'none'; }, 3000);
+    }
+
+    async function loadSubmissions() {
+      const response = await fetch("http://127.0.0.1:8000/submissions", { credentials: "include" });
+      const data = await response.json();
+      const tbody = document.querySelector("#adminTable tbody");
+      tbody.innerHTML = "";
+      data.forEach(item => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><img src="${item.url}" alt="Image" style="max-width:60px;border-radius:6px;"></td>
+          <td>${item.category || "N/A"}</td>
+          <td>${item.description || ""}</td>
+          <td>${item.latitude}</td>
+          <td>${item.longitude}</td>
+          <td>
+            <select onchange="updateStatus('${item.id}', this.value)">
+              <option value="Submitted" ${item.status === "Submitted" ? "selected" : ""}>Submitted</option>
+              <option value="In Progress" ${item.status === "In Progress" ? "selected" : ""}>In Progress</option>
+              <option value="Resolved" ${item.status === "Resolved" ? "selected" : ""}>Resolved</option>
+              <option value="Rejected" ${item.status === "Rejected" ? "selected" : ""}>Rejected</option>
+            </select>
+          </td>
+          <td><span style="background:#e6f7ff;color:#0077cc;padding:4px 10px;border-radius:12px;">+${item.reward || 10} pts</span></td>
+          <td>${item.timestamp || "N/A"}</td>
+          <td>
+            <button onclick="showLocation(${item.latitude},${item.longitude})" style="background:#4d79ff;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;">Map</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+      $('#adminTable').DataTable();
+    }
+
+    async function updateStatus(id, status) {
+      const response = await fetch(`http://127.0.0.1:8000/update-status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ id, status })
+      });
+      if (response.ok) {
+        showNotification("Status updated!");
+        loadSubmissions();
+      } else {
+        showNotification("Failed to update status.");
+      }
+    }
+
+    function showLocation(lat, lng) {
+      window.open(`https://www.google.com/maps?q=${lat},${lng}`, "_blank");
+    }
+
+    window.onload = loadSubmissions;
+  </script>
+</body>
+</html>

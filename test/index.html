@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Civic Issue Reporter</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f4f4f9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 95%;
+      max-width: 500px;
+      margin: 20px;
+    }
+    .user-info, .upload-box {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    h2, h3 {
+      margin: 0 0 10px;
+    }
+    input[type="file"], textarea {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    textarea {
+      resize: none;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .logout-btn {
+      margin-top: 10px;
+      background: #ff4d4d;
+    }
+    .logout-btn:hover {
+      background: #d40000;
+    }
+    pre {
+      text-align: left;
+      background: #eee;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    img {
+      margin-top: 10px;
+      max-width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    @media (max-width: 600px) {
+      .container {
+        width: 100%;
+        margin: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- User Info -->
+    <div class="user-info">
+      <h3>👤 User: <span id="username">Loading...</span></h3>
+      <p>💰 Balance: <span id="balance">0</span> points</p>
+      <p>📌 Total Submissions: <span id="submissionCount">0</span></p>
+      <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+    </div>
+
+    <!-- Upload Box -->
+    <div class="upload-box">
+      <h2>Report an Issue</h2>
+      <form id="uploadForm">
+        <input type="file" id="fileInput" accept="image/*"><br>
+        <textarea id="description" rows="3" placeholder="Describe the issue..."></textarea>
+        <button type="submit">Submit Report</button>
+      </form>
+      <p id="message"></p>
+      <pre id="responseBox" style="display:none;"></pre>
+      <img id="preview" style="display:none;">
+    </div>
+  </div>
+
+  <script>
+    // Load user info
+    async function loadUserInfo() {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/my_submissions", {
+          credentials: "include"
+        });
+
+        if (response.ok) {
+          const submissions = await response.json();
+          if (submissions.length > 0) {
+            document.getElementById("username").innerText = submissions[0].uploaded_by;
+            document.getElementById("balance").innerText = submissions[0].reward_balance || 0;
+          } else {
+            document.getElementById("username").innerText = "Unknown User";
+          }
+          document.getElementById("submissionCount").innerText = submissions.length;
+        } else {
+          document.getElementById("username").innerText = "Not Logged In";
+        }
+      } catch (error) {
+        document.getElementById("username").innerText = "Error";
+      }
+    }
+
+    // Upload report
+    document.getElementById("uploadForm").addEventListener("submit", function(event) {
+      event.preventDefault();
+      uploadReport();
+    });
+
+    async function uploadReport() {
+      const file = document.getElementById('fileInput').files[0];
+      const description = document.getElementById('description').value;
+
+      if (!file) {
+        document.getElementById("message").innerText = "Please select an image.";
+        return;
+      }
+
+      if (!description) {
+        document.getElementById("message").innerText = "Please add a description.";
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        document.getElementById("message").innerText = "Geolocation not supported.";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("latitude", latitude);
+        formData.append("longitude", longitude);
+        formData.append("description", description);
+
+        try {
+          const response = await fetch("http://127.0.0.1:8000/upload/", {
+            method: "POST",
+            body: formData,
+            credentials: "include"
+          });
+
+          const result = await response.json();
+          const responseBox = document.getElementById("responseBox");
+
+          if (response.ok) {
+            document.getElementById("message").innerText = "✅ Report submitted!";
+            responseBox.style.display = "block";
+            responseBox.textContent = JSON.stringify(result, null, 2);
+            const preview = document.getElementById("preview");
+            preview.src = result.url;
+            preview.style.display = "block";
+            document.getElementById("balance").innerText = result.reward_balance;
+            loadUserInfo();
+          } else {
+            document.getElementById("message").innerText = "❌ Submission failed.";
+            responseBox.style.display = "block";
+            responseBox.textContent = JSON.stringify(result, null, 2);
+          }
+        } catch (error) {
+          document.getElementById("message").innerText = "⚠️ Error: " + error.message;
+        }
+      }, (error) => {
+        document.getElementById("message").innerText = "⚠️ Location error: " + error.message;
+      });
+    }
+
+    // Logout
+    async function logout() {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/logout", {
+          method: "POST",
+          credentials: "include"
+        });
+
+        if (response.ok) {
+          alert("✅ Logged out successfully!");
+          window.location.href = "/login.html";
+        } else {
+          alert("❌ Logout failed.");
+        }
+      } catch (error) {
+        alert("⚠️ Error logging out: " + error.message);
+      }
+    }
+
+    // Init
+    loadUserInfo();
+  </script>
+</body>
+</html>

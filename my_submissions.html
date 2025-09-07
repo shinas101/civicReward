@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Submissions</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      padding: 0;
+      margin: 0;
+      background: linear-gradient(135deg, #e0e7ff 0%, #f4f4f9 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      max-width: 900px;
+      width: 100%;
+      margin: 40px auto 0 auto;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      padding: 32px 16px;
+    }
+    h2 {
+      text-align: center;
+      color: #4d79ff;
+      margin-bottom: 24px;
+      font-size: 2rem;
+      letter-spacing: 1px;
+    }
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 10px;
+      min-width: 700px;
+    }
+    th, td {
+      border: 1px solid #e0e0e0;
+      padding: 12px 8px;
+      text-align: center;
+      font-size: 1rem;
+    }
+    th {
+      background: #f0f4ff;
+      color: #333;
+      font-weight: 600;
+    }
+    tr:nth-child(even) {
+      background: #f9f9fc;
+    }
+    img {
+      max-width: 100px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid #e0e0e0;
+    }
+    @media (max-width: 700px) {
+      .container {
+        padding: 12px 2px;
+      }
+      table, th, td {
+        font-size: 0.9rem;
+        padding: 8px 2px;
+      }
+      img {
+        max-width: 60px;
+      }
+    }
+    @media (max-width: 500px) {
+      h2 {
+        font-size: 1.2rem;
+      }
+      table {
+        min-width: 400px;
+      }
+    }
+    .reward-badge {
+      background: #e6f7ff;
+      color: #0077cc;
+      padding: 6px 14px;
+      border-radius: 16px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>📂 My Submissions</h2>
+    <div class="table-responsive">
+      <table id="submissionsTable">
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Latitude</th>
+            <th>Longitude</th>
+            <th>Status</th>
+            <th>Reward</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function loadMySubmissions() {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/my-submissions", {
+          credentials: "include"
+        });
+        const data = await response.json();
+
+        const tbody = document.querySelector("#submissionsTable tbody");
+        tbody.innerHTML = "";
+
+        if (!Array.isArray(data) || data.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8">No submissions yet</td></tr>`;
+          return;
+        }
+
+        data.forEach(item => {
+          const reward = item.reward || 10;
+          const timestamp = item.timestamp || "N/A";
+          const status = item.status || "Submitted";
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td><img src="${item.url}" alt="Image"></td>
+            <td>${item.category || "N/A"}</td>
+            <td>${item.description || ""}</td>
+            <td>${item.latitude}</td>
+            <td>${item.longitude}</td>
+            <td>${status}</td>
+            <td><span class="reward-badge">+${reward} pts</span></td>
+            <td>${timestamp}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (err) {
+        console.error("Error loading submissions:", err);
+      }
+    }
+
+    window.onload = loadMySubmissions;
+  </script>
+</body>
+</html>

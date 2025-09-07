@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Civic Issue Reporter</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f4f4f9;
+    }
+    header {
+      background: #2d89ef;
+      color: white;
+      padding: 15px;
+      text-align: center;
+    }
+    .container {
+      padding: 20px;
+    }
+    form {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+    input, textarea, button {
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #2d89ef;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1b5eb5;
+    }
+    .reward-box {
+      background: #fff3cd;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .submissions {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .submission-card {
+      border-bottom: 1px solid #ddd;
+      padding: 15px 0;
+    }
+    .submission-card img {
+      max-width: 200px;
+      display: block;
+      margin-bottom: 10px;
+      border-radius: 6px;
+    }
+    .logout-btn {
+      margin: 10px;
+      background: #ff4d4d;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .logout-btn:hover {
+      background: #e60000;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>📍 Civic Issue Reporter</h2>
+    <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+  </header>
+
+  <div class="container">
+    <div class="reward-box">
+      🎉 Your Reward Balance: <span id="rewardBalance">0</span> points
+    </div>
+
+    <form id="uploadForm">
+      <h3>Submit a New Report</h3>
+      <input type="file" id="fileInput" accept="image/*" required>
+      <textarea id="description" placeholder="Describe the issue (e.g., pothole near bus stop)" required></textarea>
+      <input type="hidden" id="latitude">
+      <input type="hidden" id="longitude">
+      <button type="submit">📤 Submit</button>
+    </form>
+
+    <div class="submissions">
+      <h3>📋 My Submissions</h3>
+      <div id="mySubmissions"></div>
+    </div>
+  </div>
+
+  <script>
+    async function fetchRewardBalance() {
+      const response = await fetch("http://127.0.0.1:8000/my_balance", {
+        credentials: "include"
+      });
+      if (response.ok) {
+        const data = await response.json();
+        document.getElementById("rewardBalance").textContent = data.balance;
+      }
+    }
+
+    async function fetchMySubmissions() {
+      const response = await fetch("http://127.0.0.1:8000/my_submissions", {
+        credentials: "include"
+      });
+      const submissions = await response.json();
+      const container = document.getElementById("mySubmissions");
+      container.innerHTML = "";
+
+      if (submissions.length === 0) {
+        container.innerHTML = "<p>No submissions yet.</p>";
+        return;
+      }
+
+      submissions.forEach(item => {
+        const div = document.createElement("div");
+        div.classList.add("submission-card");
+        div.innerHTML = `
+          <img src="${item.url}" alt="Issue Image">
+          <p><b>Description:</b> ${item.description}</p>
+          <p><b>Location:</b> ${item.latitude}, ${item.longitude}</p>
+          <p><b>Uploaded:</b> ${item.timestamp}</p>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    document.getElementById("uploadForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const file = document.getElementById("fileInput").files[0];
+      const description = document.getElementById("description").value;
+      const latitude = document.getElementById("latitude").value;
+      const longitude = document.getElementById("longitude").value;
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("description", description);
+      formData.append("latitude", latitude);
+      formData.append("longitude", longitude);
+
+      const response = await fetch("http://127.0.0.1:8000/upload", {
+        method: "POST",
+        body: formData,
+        credentials: "include"
+      });
+
+      if (response.ok) {
+        alert("✅ Report submitted successfully!");
+        fetchRewardBalance();
+        fetchMySubmissions();
+        e.target.reset();
+      } else {
+        alert("❌ Failed to submit report.");
+      }
+    };
+
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          document.getElementById("latitude").value = pos.coords.latitude;
+          document.getElementById("longitude").value = pos.coords.longitude;
+        });
+      }
+    }
+
+    async function logout() {
+      const response = await fetch("http://127.0.0.1:8000/logout", {
+        method: "POST",
+        credentials: "include"
+      });
+      if (response.ok) {
+        alert("✅ Logged out successfully!");
+        window.location.href = "/login.html";
+      }
+    }
+
+    window.onload = () => {
+      getLocation();
+      fetchRewardBalance();
+      fetchMySubmissions();
+    };
+  </script>
+</body>
+</html>
