@@ -75,7 +75,7 @@ async def register(username: str = Form(...), password: str = Form(...)):
         return JSONResponse(status_code=400, content={"message": "User already exists"})
     user_id = str(uuid.uuid4())
     users[username] = {
-        "id": user_id,
+        "account_id": user_id,
         "password": bcrypt.hash(password),
         "reward_balance": 0
     }
@@ -112,7 +112,8 @@ async def upload_image(
     latitude: float = Form(...),
     longitude: float = Form(...),
     description: str = Form(...),
-    category: str = Form(...)
+    category: str = Form(...),
+    voice_note: UploadFile = File(None)
 ):
     user = get_current_user(request)
     if not user:
@@ -123,6 +124,14 @@ async def upload_image(
 
     with open(file_path, "wb") as buffer:
         buffer.write(await file.read())
+
+    # Save voice note if present
+    voice_url = None
+    if voice_note:
+        voice_path = os.path.join(UPLOAD_DIR, f"voice_{uuid.uuid4()}.webm")
+        with open(voice_path, "wb") as buffer:
+            buffer.write(await voice_note.read())
+        voice_url = f"/{voice_path}"
 
     # Update submissions
     submissions = load_submissions()
@@ -138,7 +147,8 @@ async def upload_image(
         "timestamp": datetime.utcnow().isoformat(),
         "uploaded_by": user["username"],
         "account_id": user["id"],
-        "reward": 10
+        "reward": 10,
+        "voice_url": voice_url
     }
     submissions.append(entry)
     save_submissions(submissions)
@@ -151,6 +161,7 @@ async def upload_image(
     return {
         "message": "Upload successful",
         "url": entry["url"],
+        "voice_url": entry["voice_url"],
         "reward_balance": users[user["username"]]["reward_balance"]
     }
 
@@ -212,11 +223,14 @@ async def update_status(request: Request, payload: dict = Body(...)):
         if entry["id"] == payload["id"]:
             prev_status = entry["status"]
             entry["status"] = payload["status"]
+            username = entry["uploaded_by"]
             # Only award points if status changes to "Resolved" and not already resolved
             if payload["status"] == "Resolved" and prev_status != "Resolved":
-                username = entry["uploaded_by"]
                 users[username]["reward_balance"] = users[username].get("reward_balance", 0) + entry.get("reward", 10)
-                save_users(users)
+            # Subtract points if status changes to "Rejected" and not already rejected
+            if payload["status"] == "Rejected" and prev_status != "Rejected":
+                users[username]["reward_balance"] = users[username].get("reward_balance", 0) - entry.get("reward", 10)
+            save_users(users)
             found = True
             break
     if found:
@@ -224,6 +238,7 @@ async def update_status(request: Request, payload: dict = Body(...)):
         return {"message": "Status updated"}
     else:
         return JSONResponse(status_code=404, content={"message": "Submission not found"})
+
 
 @app.post("/redeem")
 async def redeem_points(request: Request, amount: int = Body(...)):

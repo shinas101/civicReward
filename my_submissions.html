@@ -104,6 +104,7 @@
             <th>Image</th>
             <th>Category</th>
             <th>Description</th>
+            <th>Voice Note</th>
             <th>Latitude</th>
             <th>Longitude</th>
             <th>Status</th>
@@ -141,10 +142,17 @@
             <td><img src="${item.url}" alt="Image"></td>
             <td>${item.category || "N/A"}</td>
             <td>${item.description || ""}</td>
+            <td>${item.voice_url ? `<audio controls src="${item.voice_url}"></audio>` : "No voice note"}</td>
             <td>${item.latitude}</td>
             <td>${item.longitude}</td>
             <td>${status}</td>
-            <td><span class="reward-badge">+${reward} pts</span></td>
+            <td>
+  ${
+    status === "Rejected"
+      ? `<span class="reward-badge" style="background:#ffe6e6;color:#e74c3c;">-10 pts</span>`
+      : `<span class="reward-badge">+${reward} pts</span>`
+  }
+</td>
             <td>${timestamp}</td>
           `;
           tbody.appendChild(row);

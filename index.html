@@ -56,6 +56,10 @@
     <form id="uploadForm">
       <input type="file" id="fileInput" accept="image/*"><br><br>
       <input type="text" id="description" placeholder="Describe the issue..." required style="width:90%;padding:8px;"><br><br>
+      <!-- Add to your form in index.html -->
+      <input type="file" id="voiceInput" accept="audio/*" style="display:none;">
+      <button type="button" id="recordBtn">🎤 Record Voice Note (optional)</button>
+      <audio id="voicePreview" controls style="display:none;margin-top:10px;"></audio>
       <select id="category" required style="width:95%;padding:8px;">
         <option value="">Select Category</option>
         <option value="Pothole">Pothole</option>
@@ -107,12 +111,18 @@
       navigator.geolocation.getCurrentPosition(async (position) => {
         const latitude = position.coords.latitude;
         const longitude = position.coords.longitude;
-        const formData = new FormData();
+        const formData = new FormData(); // <-- Declare here!
         formData.append("file", file);
         formData.append("latitude", latitude);
         formData.append("longitude", longitude);
         formData.append("description", description);
         formData.append("category", category);
+
+        // Now append voice note if present
+        const voiceFile = document.getElementById('voiceInput').files[0];
+        if (voiceFile) {
+          formData.append("voice_note", voiceFile);
+        }
 
         try {
           const response = await fetch("http://127.0.0.1:8000/upload-image/", {
@@ -166,6 +176,37 @@
     function viewMySubmissions() {
       window.location.href = "/my_submissions.html";
     }
+
+    // Add to your script in index.html
+    let mediaRecorder;
+    let audioChunks = [];
+
+    document.getElementById("recordBtn").onclick = async function() {
+      if (!navigator.mediaDevices) {
+        alert("Audio recording not supported.");
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const audioUrl = URL.createObjectURL(audioBlob);
+        document.getElementById("voicePreview").src = audioUrl;
+        document.getElementById("voicePreview").style.display = "block";
+        // Attach audioBlob to the file input for submission
+        document.getElementById("voiceInput").files = new DataTransfer().files;
+        Object.defineProperty(document.getElementById("voiceInput"), 'files', {
+          value: [new File([audioBlob], "voice_note.webm", { type: "audio/webm" })],
+          writable: false
+        });
+      };
+      mediaRecorder.start();
+      setTimeout(() => {
+        mediaRecorder.stop();
+      }, 10000); // Record for 10 seconds max
+    };
 
     loadUserInfo();
   </script>

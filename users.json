@@ -1,7 +1,12 @@
 {
-    "admin": {
-        "account_id": "a5b2598e-441e-4994-a063-90f0024acfb8",
-        "password": "$2b$12$u53.snFqQ3VHCy0efSefj.Fe0hMYEAexi15lDzxj.rtfFPrPLT9O6",
+    "user1": {
+        "account_id": "93e930d6-369c-4d6e-8d9a-063070834742",
+        "password": "$2b$12$Y6EQNG7D8O9ITbmydn9fFOYhPSZlnOEcn81N8C.X3.0BWDNDxF4uK",
         "reward_balance": 0
+    },
+    "admin": {
+        "account_id": "ffc67a4d-becb-4bc8-b778-dc47512772b7",
+        "password": "$2b$12$OiU/8qjkVFR3ssSiR7fNt.XwapZjqcvnb1cxY5kPpCJIf.Ll4/haG",
+        "reward_balance": 70
     }
 }
